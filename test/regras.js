@@ -1,6 +1,6 @@
 // Valida as regras classicas implementadas
 const { io } = require('socket.io-client');
-const srv = 'http://localhost:3000';
+const srv = require('./_ajuda').URL;
 const admin = io(srv), me = io(srv);
 let code, cartas = [], resultados = [];
 const ok = (n, c) => { resultados.push((c ? 'PASS' : 'FAIL') + '  ' + n); };
@@ -45,9 +45,12 @@ me.on('refute-request', d => {
   me.emit('refute-submit', { code, playerId: 'p0', cardId: card && card.id });
 });
 
-setTimeout(() => {
+// espera ate os dois acontecerem (dependem do dado e dos bots), no maximo 2 min
+const espera = setInterval(() => { if (viuNoRoll && suspeitoMoveu) fim(); }, 1000);
+setTimeout(fim, 120000);
+function fim() {
   ok('palpite sem rolar dado (noRoll)', viuNoRoll);
   ok('suspeito citado foi movido', suspeitoMoveu);
   console.log(resultados.join('\n'));
   process.exit(0);
-}, 50000);
+}

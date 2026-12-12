@@ -1,5 +1,5 @@
 const { io } = require('socket.io-client');
-const URL = 'http://localhost:3000';
+const URL = require('./_ajuda').URL;
 const admin = io(URL), me = io(URL);
 let code, res = [];
 const ok = (n, c) => res.push((c ? 'PASS' : 'FAIL') + '  ' + n);
@@ -29,7 +29,7 @@ me.on('can-suggest', d => {
   if (d.playerId === 'p0')
     setTimeout(() => me.emit('suggestion', { code, playerId: 'p0', suspect: 'plum', weapon: 'corda', room: d.room }), 150);
 });
-me.on('refute-request', d => { if (d.to === 'p0') me.emit('refute-submit', { code, playerId: 'p0', cardId: null }); });
+require('./_ajuda').refutaComCarta(me, 'p0', () => code);
 me.on('accusation-result', d => {
   if (d.player === 'T' && !d.correct) {
     eliminei = true;

@@ -1,6 +1,6 @@
 // Verifica que a carta de SALA pode ser usada para refutar
 const { io } = require('socket.io-client');
-const srv = 'http://localhost:3000';
+const srv = require('./_ajuda').URL;
 const admin = io(srv), me = io(srv);
 let code, minhasCartas = [], salaRefutada = null;
 

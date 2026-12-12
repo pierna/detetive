@@ -2,7 +2,7 @@
 // Uso: node test/bots.js
 const { io } = require('socket.io-client');
 
-const URL = 'http://localhost:3000';
+const URL = require('../_ajuda').URL;
 const CHAR_POOL = ['scarlet', 'mustard', 'plum', 'peacock', 'green', 'white'];
 
 const names = ['Bot-Alfa', 'Bot-Beta', 'Bot-Gama'];

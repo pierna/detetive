@@ -1,5 +1,5 @@
 const { io } = require('socket.io-client');
-const URL = 'http://localhost:3000';
+const URL = require('../_ajuda').URL;
 const admin = io(URL), me = io(URL);
 let code;
 admin.on('connect', () => admin.emit('create-room', ({ code: c }) => {
@@ -29,7 +29,7 @@ me.on('can-suggest', d => {
     suspect: c.type === 'suspeito' ? c.id : 'plum',
     weapon: c.type === 'arma' ? c.id : 'corda', room: d.room }), 150);
 });
-me.on('refute-request', d => { if (d.to === 'p0') me.emit('refute-submit', { code, playerId: 'p0', cardId: null }); });
+require('../_ajuda').refutaComCarta(me, 'p0', () => code);
 me.on('refute-reveal', d => {
   console.log('REVEAL recebido:');
   console.log('  refutado:', d.refuted, '| refutador:', d.refuterName);

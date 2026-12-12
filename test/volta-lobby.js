@@ -1,5 +1,5 @@
 const { io } = require('socket.io-client');
-const srv = 'http://localhost:3000';
+const srv = require('./_ajuda').URL;
 const admin = io(srv), me = io(srv);
 let code, cartas = [], voltou = false;
 const t0 = Date.now();
@@ -27,7 +27,7 @@ me.on('can-suggest', d => {
   if (d.playerId === 'p0')
     setTimeout(() => me.emit('suggestion', { code, playerId: 'p0', suspect: 'plum', weapon: 'corda', room: d.room }), 150);
 });
-me.on('refute-request', d => { if (d.to === 'p0') me.emit('refute-submit', { code, playerId: 'p0', cardId: null }); });
+require('./_ajuda').refutaComCarta(me, 'p0', () => code);
 
 me.on('back-to-lobby', (d) => {
   voltou = true;

@@ -39,12 +39,12 @@ room = { players: [
 ]};
 t('sugeridor nao se auto-refuta', game.findRefuter(room, 0, 'mustard', 'corda', 'cozinha') === null);
 
-// 6) eliminado nao refuta
+// 6) eliminado continua refutando (so perde o direito de jogar; regra desde o commit 64ea44c)
 room = { players: [
   { playerId: 'a', cards: [], eliminated: false },
   { playerId: 'b', cards: [{ type: 'sala', id: 'cozinha' }], eliminated: true }
 ]};
-t('eliminado nao refuta', game.findRefuter(room, 0, 'mustard', 'corda', 'cozinha') === null);
+t('eliminado continua refutando', (game.findRefuter(room, 0, 'mustard', 'corda', 'cozinha') || {}).player === room.players[1]);
 
 console.log('---', ok, 'passaram,', fail, 'falharam');
 process.exit(fail ? 1 : 0);

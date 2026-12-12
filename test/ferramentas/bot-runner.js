@@ -3,7 +3,7 @@
 // Cria uma sala com 2 bots, imprime o codigo e joga ate o fim.
 const { io } = require('socket.io-client');
 
-const URL = process.env.SERVER_URL || 'http://localhost:3000';
+const URL = process.env.SERVER_URL || require('../_ajuda').URL;
 const BOT_NAMES = ['Claude-1', 'Claude-2'];
 const BOT_CHARS = ['mustard', 'peacock'];
 

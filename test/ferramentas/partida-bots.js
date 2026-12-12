@@ -1,7 +1,7 @@
 // Partida completa: 1 humano (so passa a vez) + 2 bots do servidor.
 // Uso: node test/partida-bots.js
 const { io } = require('socket.io-client');
-const URL = process.env.SERVER_URL || 'http://localhost:3000';
+const URL = process.env.SERVER_URL || require('../_ajuda').URL;
 const t0 = Date.now();
 const sec = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
 
@@ -40,9 +40,7 @@ me.on('can-suggest', (d) => {
   if (d.playerId !== 'p0') return;
   setTimeout(() => me.emit('suggestion', { code, playerId: 'p0', suspect: 'plum', weapon: 'corda', room: d.room }), 300);
 });
-me.on('refute-request', (d) => {
-  if (d.to === 'p0') me.emit('refute-submit', { code, playerId: 'p0', cardId: null });
-});
+require('../_ajuda').refutaComCarta(me, 'p0', () => code);
 
 let accusations = 0;
 me.on('accusation-result', (d) => {

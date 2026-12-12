@@ -1,6 +1,6 @@
 // Testa funcionalidades: palpite, refutacao, acusacao, caderno, reconexao
 const { io } = require('socket.io-client');
-const URL = 'http://localhost:3000';
+const URL = require('./_ajuda').URL;
 const admin = io(URL), me = io(URL);
 let code, results = [];
 const ok = (n, c) => { results.push((c ? 'PASS' : 'FAIL') + ' ' + n); };
@@ -16,7 +16,8 @@ admin.on('connect', () => admin.emit('create-room', ({ code: c }) => {
 let myCards = [], sawRefute = false, sawSuggestion = false, sawAccusation = false;
 me.on('game-start', d => { myCards = d.yourCards; ok('recebeu cartas', myCards.length > 0); });
 me.on('suggestion-result', () => { sawSuggestion = true; });
-me.on('refute-request', d => { if (d.to === 'p0') { sawRefute = true; me.emit('refute-submit', { code, playerId: 'p0', cardId: null }); } });
+me.on('refute-request', d => { if (d.to === 'p0') sawRefute = true; });
+require('./_ajuda').refutaComCarta(me, 'p0', () => code);
 me.on('accusation-result', () => { sawAccusation = true; });
 
 // joga automaticamente
@@ -35,7 +36,11 @@ me.on('can-suggest', d => {
   setTimeout(() => me.emit('suggestion', { code, playerId: 'p0', suspect: 'plum', weapon: 'corda', room: d.room }), 200);
 });
 
-setTimeout(() => {
+// espera ate tudo acontecer (bots e dado sao aleatorios), no maximo 2 min
+const espera = setInterval(() => { if (sawSuggestion && sawRefute && sawAccusation) fim(); }, 1000);
+setTimeout(fim, 120000);
+function fim() {
+  clearInterval(espera);
   ok('palpite aconteceu', sawSuggestion);
   ok('refutacao pedida', sawRefute);
   ok('acusacao dos bots', sawAccusation);
@@ -46,4 +51,4 @@ setTimeout(() => {
     console.log(results.join('\n'));
     process.exit(0);
   });
-}, 45000);
+}

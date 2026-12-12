@@ -1,6 +1,6 @@
 // Simula: host cria sala, outros entram, host da F5 (reconecta), inicia
 const { io } = require('socket.io-client');
-const srv = 'http://localhost:3000';
+const srv = require('./_ajuda').URL;
 const admin = io(srv);
 let code;
 

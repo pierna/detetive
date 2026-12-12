@@ -1,5 +1,5 @@
 const { io } = require('socket.io-client');
-const URL = 'http://localhost:3000';
+const URL = require('../_ajuda').URL;
 const admin = io(URL);
 let code;
 admin.on('connect', () => admin.emit('create-room', ({ code: c }) => {
@@ -23,7 +23,7 @@ admin.on('connect', () => admin.emit('create-room', ({ code: c }) => {
         if (d.playerId === 'p0' && d.movableCells.length) s.emit('move-to', { code, playerId: 'p0', target: d.movableCells[0] });
       });
       s.on('can-suggest', d => { if (d.playerId === 'p0') s.emit('suggestion', { code, playerId: 'p0', suspect: 'plum', weapon: 'corda', room: d.room }); });
-      s.on('refute-request', d => { if (d.to === 'p0') s.emit('refute-submit', { code, playerId: 'p0', cardId: null }); });
+      require('../_ajuda').refutaComCarta(s, 'p0', () => code);
       s.on('accusation-result', d => console.log('  ACUSOU', d.player, d.correct));
       s.on('game-over', () => console.log('  GAME OVER'));
     }

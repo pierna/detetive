@@ -1,5 +1,5 @@
 const { io } = require('socket.io-client');
-const srv = 'http://localhost:3000';
+const srv = require('../_ajuda').URL;
 const admin = io(srv), me = io(srv);
 let code, cartas = [];
 admin.on('connect', () => admin.emit('create-room', ({ code: c }) => {

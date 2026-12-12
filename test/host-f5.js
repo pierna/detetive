@@ -1,6 +1,6 @@
 // Host recarrega a pagina NO MEIO do lobby (antes de iniciar) e depois inicia
 const { io } = require('socket.io-client');
-const srv = 'http://localhost:3000';
+const srv = require('./_ajuda').URL;
 const admin = io(srv);
 let code;
 admin.on('connect', () => admin.emit('create-room', ({ code: c }) => {
