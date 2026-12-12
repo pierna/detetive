@@ -1,39 +1,53 @@
 # Progresso do projeto
 
-Última atualização: 2026-12-12
+Atualizado em 2026-12-12. Leia primeiro "Próximos passos"; o histórico está mais abaixo.
 
 ## Onde estamos
 
 O jogo funciona de ponta a ponta: salas com código, lobby, bots completando a mesa, movimento, palpite,
-refutação, acusação e volta automática ao lobby. As brechas de regra e segurança do servidor foram
-fechadas e o tabuleiro corrigido. O código está no GitHub (`pierna/detetive`); o deploy previsto é o Render (`render.yaml`).
+refutação, acusação e volta automática ao lobby. O servidor valida as regras, quem cai não trava mais a mesa
+e o tabuleiro está corrigido. O código está no GitHub (`pierna/detetive`); o deploy previsto é o Render
+(`render.yaml`), ainda não feito.
 
-## Próximos passos (em ordem)
+## Próximos passos (em ordem de prioridade)
 
-1. **Tratar desconexão** — hoje, se um jogador cai no meio da partida, a mesa trava para sempre.
-   Ideia: limite de tempo por turno (passa a vez ou um bot assume), aviso de "jogador caiu", e limpar
-   salas em andamento que ficaram vazias (hoje nunca são apagadas).
-2. **Testes num comando só** — juntar os scripts de `test/` num `npm test`, atualizar o `refuta2.js`
-   e cobrir as brechas corrigidas em 2026-12-12.
+1. **Testes num comando só** — juntar os scripts de `test/` num `npm test` (sobe o servidor com
+   `TEST_MODE=1` sozinho), atualizar o `refuta2.js` e trocar o "não tenho carta" (`cardId: null`) que
+   8 scripts ainda mandam na refutação: hoje o servidor recusa, e o jogo espera 45 s pelo tempo da refutação.
+   Cobrir também as brechas e a desconexão corrigidas em 2026-12-12.
+2. **Fim de partida quando o humano erra a última acusação** — marcar como encerrada e voltar ao lobby,
+   como já acontece com o bot.
 3. **Bot mais esperto** — deduzir também a partir de palpites que ninguém refutou.
-4. **Extras de jogo** — chat ou reações, histórico melhor, espectadores.
+4. **Publicar no Render** e testar com duas pessoas em aparelhos diferentes.
+5. **Extras de jogo** — chat ou reações, histórico melhor, espectadores.
+
+## Decisões em vigor
+
+- Backup = git + push para o GitHub ao fim de cada tarefa; sem pasta de cópias (2026-12-12).
+- O `playerId` é público; as ações usam o jogador do socket e a reconexão exige o `playerToken` secreto
+  do localStorage. Não há reconexão pelo nome (2026-12-12, fechava sequestro de vaga).
+- Refutação: quem é perguntado é obrigado a mostrar uma carta do palpite; se o tempo acabar, o servidor
+  mostra por ele (2026-12-12).
+- `TEST_MODE=1` libera `debug-room` e ações em nome de outros, só para os scripts de `test/` (2026-12-12).
+- Tempo de turno de humano: 2 min conectado, 20 s desconectado; refutação: 45 s, ou 5 s se desconectado.
+  Queda só é anunciada após 5 s (troca de página e F5 também desconectam) (2026-12-12).
+- Partida sem nenhum humano conectado é apagada após 10 min (2026-12-12).
+- Adega em x 20–24, com corredor entre ela e o Hall (2026-12-12).
 
 ## Problemas conhecidos
 
-- Quando o humano erra a última acusação possível, a partida não é marcada como encerrada nem volta ao lobby
-  (no caso do bot, volta).
 - A lógica de palpite do bot está duplicada em `runBotTurn` e `notifyRoomStart` (`server.js`).
-- `test/refuta2.js` ainda espera que eliminado não refute (a regra mudou no commit 64ea44c).
-- `test/funcional.js` e `test/regras.js` dependem de sorte e falham de vez em quando.
-- Ainda não testado com dois humanos em aparelhos diferentes.
+- `test/funcional.js` ("acusação dos bots") depende de sorte e falha de vez em quando.
+- O tempo de 2 min para quem está conectado mas parado não foi testado ao vivo (mesmo código do caso de 20 s).
 
-## Feito
+## Histórico
 
-- **2026-12-12** — Corrige o tabuleiro: a Adega agora começa em x=20 (antes sobrepunha o Hall) e as casas
-  de movimento apagam ao entrar numa sala.
-- **2026-12-12** — Revisão geral do projeto e partida de teste no navegador.
-- **2026-12-12** — Fecha brechas no servidor: ações presas ao socket, reconexão com token secreto,
-  palpite só na sala atual, refutação obrigatória com carta válida, kick só pelo host, nomes sem HTML
-  (commit 053d6d4).
-- **2026-12-12** — Cria `CLAUDE.md` e este arquivo para acompanhar o progresso; versiona a pasta `test/`.
-- **2026-11-15** — Primeira versão jogável e rodada de correções (ver `git log`).
+- **2026-12-12:**
+  - Revisão geral do projeto e partida de teste no navegador.
+  - Fecha brechas no servidor: ações presas ao socket, token de reconexão, palpite só na sala atual,
+    refutação obrigatória, kick só pelo host, nomes sem HTML.
+  - Cria `CLAUDE.md` e este arquivo; versiona a pasta `test/`.
+  - Corrige a Adega sobrepondo o Hall e as casas de movimento que ficavam acesas.
+  - Trata desconexão: limite de tempo por turno, aviso de queda e volta, limpeza de partidas abandonadas;
+    `test/regras.js` passa a refutar com carta válida.
+- **2026-11-15:** primeira versão jogável e rodada de correções (ver `git log`).

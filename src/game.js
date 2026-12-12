@@ -173,6 +173,7 @@ function resetToLobby(room) {
   room.botTurns = 0;
   if (room.botTimer) { clearTimeout(room.botTimer); room.botTimer = null; }
   if (room.refuteTimer) { clearTimeout(room.refuteTimer); room.refuteTimer = null; }
+  if (room.turnTimer) { clearTimeout(room.turnTimer); room.turnTimer = null; }
   // remove bots e limpa estado dos humanos
   room.players = room.players.filter(p => !p.isBot);
   room.players.forEach(p => {
@@ -180,6 +181,7 @@ function resetToLobby(room) {
     p.eliminated = false;
     p.position = null;
     p.known = null;
+    p.offline = false;
   });
   if (!room.players.some(p => p.playerId === room.host)) {
     room.host = room.players.length ? room.players[0].playerId : null;

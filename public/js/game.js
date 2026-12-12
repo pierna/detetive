@@ -97,6 +97,14 @@ function wireSocket(sock) {
     renderState();
   });
 
+  sock.on('player-connection', (d) => {
+    addLog(d.connected ? `${d.name} voltou para a partida` : `${d.name} caiu — se for a vez dele, ela passa em 20 s`);
+  });
+
+  sock.on('turn-timeout', (d) => {
+    addLog(`Tempo esgotado: ${d.name} ${d.offline ? 'esta desconectado' : 'demorou demais'}, a vez passou`);
+  });
+
   sock.on('no-moves', (d) => {
     if (d.playerId !== playerId) return;
     addLog('Nenhuma casa alcancavel com esse dado. Passe a vez.');

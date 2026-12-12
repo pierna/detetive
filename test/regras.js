@@ -37,7 +37,13 @@ me.on('can-suggest', d => {
   setTimeout(() => me.emit('suggestion', { code, playerId: 'p0',
     suspect: suspeitos[0], weapon: 'corda', room: d.room }), 200);
 });
-me.on('refute-request', d => { if (d.to === 'p0') me.emit('refute-submit', { code, playerId: 'p0', cardId: null }); });
+// o servidor exige uma carta do palpite (quem e perguntado sempre tem uma)
+me.on('refute-request', d => {
+  if (d.to !== 'p0') return;
+  const s = d.suggestion;
+  const card = cartas.find(c => [s.suspect, s.weapon, s.room].includes(c.id));
+  me.emit('refute-submit', { code, playerId: 'p0', cardId: card && card.id });
+});
 
 setTimeout(() => {
   ok('palpite sem rolar dado (noRoll)', viuNoRoll);

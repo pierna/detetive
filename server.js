@@ -256,7 +256,7 @@ function askRefute(room, hit, suggestion) {
     // ninguem respondeu: mostra a carta por ele (dizer "nao tem" enganaria quem palpitou)
     if (room.phase !== 'refute' || !room.refuteQueue.includes(pid)) return;
     finishRefute(room, hit.player, hit.card);
-  }, hit.player.isBot ? 1300 : 45000);
+  }, hit.player.isBot ? 1300 : isOnline(hit.player) ? 45000 : 5000);
 
   if (hit.player.isBot) {
     setTimeout(() => {
@@ -313,8 +313,31 @@ function finishRefute(room, refuter, card) {
   notifyRoomStart(room);
 }
 
-// agenda a jogada do bot da vez (se houver)
+// limite de tempo do turno de um humano: conectado tem 2 min; desconectado, 20 s
+const TURN_MS = 120000, TURN_OFFLINE_MS = 20000;
+const isOnline = (p) => !!(p.isBot || (p.socket && p.socket.connected));
+
+function armTurnTimer(room) {
+  if (room.turnTimer) clearTimeout(room.turnTimer);
+  room.turnTimer = null;
+  const p = room.players[room.turnIndex];
+  if (!room.started || room.winner || !p || p.isBot) return;
+  const seq = room.turnSeq = (room.turnSeq || 0) + 1;
+  room.turnTimer = setTimeout(() => {
+    // so passa a vez se ainda e o mesmo turno; na refutacao, o timer da refutacao cuida
+    if (room.turnSeq !== seq || !room.started || room.winner) return;
+    if (room.phase !== 'turn' && room.phase !== 'move') return;
+    io.to(room.code).emit('turn-timeout', { name: p.name, offline: !isOnline(p) });
+    game.nextTurn(room);
+    io.to(room.code).emit('turn-changed', game.publicState(room));
+    scheduleBot(room);
+    notifyRoomStart(room);
+  }, isOnline(p) ? TURN_MS : TURN_OFFLINE_MS);
+}
+
+// agenda a jogada do bot da vez (se houver); chamada a cada troca de turno
 function scheduleBot(room) {
+  armTurnTimer(room);
   if (!room.started || room.winner) return;
   const p = room.players[room.turnIndex];
   if (process.env.BOT_DEBUG) console.log('[sched]', room.code, 'turno:', room.turnIndex, 'jogador:', p && p.name, 'isBot:', p && p.isBot, 'fase:', room.phase, 'dado:', room.dice);
@@ -388,7 +411,14 @@ io.on('connection', (socket) => {
       if (p) {
         p.socket = socket;
         socket.data.playerId = p.playerId;
+        socket.data.code = room.code;
         socket.join(room.code);
+        if (p.offline) {
+          p.offline = false;
+          io.to(room.code).emit('player-connection', { name: p.name, connected: true });
+          // voltou na sua vez: ganha o tempo cheio de novo
+          if (room.players[room.turnIndex] === p) armTurnTimer(room);
+        }
         cb({ ok: true, playerId: p.playerId, started: true });
         sendFullState(socket, room, p.playerId);
         return;
@@ -412,6 +442,7 @@ io.on('connection', (socket) => {
     p.name = name || p.name;
     p.socket = socket;
     socket.data.playerId = p.playerId;
+    socket.data.code = room.code;
     // bots nunca viram host: o primeiro humano que entrar comanda
     const isBot = p.playerId.startsWith('bot-');
     if (!room.host && !isBot) room.host = p.playerId;
@@ -629,8 +660,18 @@ io.on('connection', (socket) => {
     cb && cb({ ok: true });
   });
 
+  // queda durante a partida: espera um pouco (troca de pagina e F5 tambem desconectam),
+  // avisa a mesa e, se era a vez dele, encurta o tempo do turno
   socket.on('disconnect', () => {
-    // reconexao tratada no join-room via playerId
+    const room = game.getRoom(socket.data.code);
+    if (!room) return;
+    setTimeout(() => {
+      const p = room.players.find(pl => pl.playerId === socket.data.playerId);
+      if (!p || p.socket !== socket || !room.started || room.winner || p.offline) return;
+      p.offline = true;
+      io.to(room.code).emit('player-connection', { name: p.name, connected: false });
+      if (room.players[room.turnIndex] === p) armTurnTimer(room);
+    }, 5000);
   });
 });
 
@@ -641,7 +682,17 @@ const gameModule = require('./src/game');
 setInterval(() => {
   const all = gameModule.allRooms ? gameModule.allRooms() : [];
   for (const room of all) {
-    if (room.started) continue; // em jogo: fantasmas viram reconexao por nome
+    if (room.started) {
+      // em jogo: so apaga depois de 10 min sem nenhum humano conectado (da tempo de reconectar)
+      if (room.players.some(p => !p.isBot && isOnline(p))) { room.emptySince = null; continue; }
+      room.emptySince = room.emptySince || Date.now();
+      if (Date.now() - room.emptySince > 10 * 60 * 1000) {
+        game.resetToLobby(room); // para os timers e os bots
+        if (room.lobbyTimer) clearTimeout(room.lobbyTimer);
+        gameModule.removeRoom(room.code);
+      }
+      continue;
+    }
     // so limpa se algum jogador REAL chegou a estar conectado (evita apagar sala recem-criada
     // enquanto o host navega da tela inicial para o lobby)
     if (room.players.length === 0 && !room.host) continue; // sala recem-criada: mantem por 5min
