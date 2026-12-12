@@ -6,16 +6,14 @@ Atualizado em 2026-12-12. Leia primeiro "Próximos passos"; o histórico está m
 
 O jogo funciona de ponta a ponta: salas com código, lobby, bots completando a mesa, movimento, palpite,
 refutação, acusação e volta automática ao lobby. O servidor valida as regras, quem cai não trava mais a mesa,
-o tabuleiro está corrigido e `npm test` roda tudo (13 testes, ~70 s). O código está no GitHub
+o tabuleiro está corrigido e `npm test` roda tudo (14 testes, ~70 s). O código está no GitHub
 (`pierna/detetive`); o deploy previsto é o Render (`render.yaml`), ainda não feito.
 
 ## Próximos passos (em ordem de prioridade)
 
-1. **Fim de partida quando o humano erra a última acusação** — marcar como encerrada e voltar ao lobby,
-   como já acontece com o bot.
-2. **Bot mais esperto** — deduzir também a partir de palpites que ninguém refutou.
-3. **Publicar no Render** e testar com duas pessoas em aparelhos diferentes.
-4. **Extras de jogo** — chat ou reações, histórico melhor, espectadores.
+1. **Bot mais esperto** — deduzir também a partir de palpites que ninguém refutou.
+2. **Publicar no Render** e testar com duas pessoas em aparelhos diferentes.
+3. **Extras de jogo** — chat ou reações, histórico melhor, espectadores.
 
 ## Decisões em vigor
 
@@ -29,6 +27,8 @@ o tabuleiro está corrigido e `npm test` roda tudo (13 testes, ~70 s). O código
   Queda só é anunciada após 5 s (troca de página e F5 também desconectam) (2026-12-12).
 - Partida sem nenhum humano conectado é apagada após 10 min (2026-12-12).
 - Adega em x 20–24, com corredor entre ela e o Hall (2026-12-12).
+- Fim por acusações erradas: quando sobra 1 vivo, ele vence e todos voltam ao lobby em 12 s; não existe
+  partida "sem ninguém vivo" (2026-12-12).
 - Testes: `npm test` sobe os próprios servidores (portas 3901/3902); as proteções são testadas no servidor
   normal, o resto em `TEST_MODE`; diagnósticos ficam em `test/ferramentas/`, fora do `npm test` (2026-12-12).
 
@@ -51,4 +51,7 @@ o tabuleiro está corrigido e `npm test` roda tudo (13 testes, ~70 s). O código
     `test/regras.js` passa a refutar com carta válida.
   - `npm test`: runner em `test/rodar.js`, testes novos `seguranca.js` e `queda.js`, ajudante `_ajuda.js`,
     diagnósticos movidos para `test/ferramentas/`, `refuta2.js` alinhado à regra atual.
+  - Confere o fim por acusações erradas: o "humano não volta ao lobby" anotado na revisão não existia.
+    Novo `test/acusacao.js`; remove o ramo "ninguém vivo" (inalcançável) do servidor e o `game-over`
+    do cliente; `reveal2.js` passa a olhar só os próprios palpites.
 - **2026-11-15:** primeira versão jogável e rodada de correções (ver `git log`).

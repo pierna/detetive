@@ -214,13 +214,6 @@ function wireSocket(sock) {
   sock.on('back-to-lobby', () => {
     window.location.href = '/lobby.html?room=' + code;
   });
-
-  sock.on('game-over', (r) => {
-    const sol = r.solution;
-    addLog('Todos erraram. O caso fica em aberto.', 'log-fail');
-    showResult('Ninguem acertou!',
-      `Era ${sol.suspeito.name}, com ${sol.arma.name}, em ${sol.sala.name}.`, true);
-  });
 }
 
 wireSocket(socket);

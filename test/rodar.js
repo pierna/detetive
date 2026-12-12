@@ -8,7 +8,7 @@ const path = require('path');
 
 const RAIZ = path.join(__dirname, '..');
 const PORTA_TESTE = 3901, PORTA_NORMAL = 3902;
-const SEM_TEST_MODE = ['seguranca.js', 'queda.js'];
+const SEM_TEST_MODE = ['seguranca.js', 'queda.js', 'acusacao.js'];
 const LIMITE_MS = 150000;
 const vivos = []; // servidores abertos, encerrados em qualquer saida
 process.on('exit', () => vivos.forEach(s => s.kill()));

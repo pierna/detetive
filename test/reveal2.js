@@ -33,7 +33,8 @@ me.on('can-suggest', d => {
 });
 require('./_ajuda').refutaComCarta(me, 'p0', () => code);
 me.on('refute-reveal', d => {
-  if (!d.refuted) return;
+  // so os MEUS palpites: num palpite entre bots a carta deve mesmo ficar oculta para mim
+  if (!d.refuted || d.suggesterName !== 'T') return;
   console.log('REFUTADO por', d.refuterName);
   console.log('  carta visivel para mim:', d.card ? d.card.name : 'OCULTA');
   viu = !!d.card;

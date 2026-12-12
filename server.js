@@ -106,15 +106,7 @@ function runBotTurn(room) {
       return;
     }
     bot.eliminated = true;
-    if (checkLastStanding(room)) return;
-    const alive = room.players.filter(p => !p.eliminated);
-    if (!alive.length) {
-      room.winner = null;
-      room.phase = 'win';
-      io.to(room.code).emit('game-over', { solution: room.solution });
-      agendarVoltaAoLobby(room);
-      return;
-    }
+    if (checkLastStanding(room)) return; // com 1 vivo a partida acaba, entao sempre sobram 2+
     game.nextTurn(room);
     io.to(room.code).emit('turn-changed', game.publicState(room));
     scheduleBot(room);
@@ -623,16 +615,11 @@ io.on('connection', (socket) => {
         player: p.name, suspect, weapon, room: roomId,
         correct: false
       });
-      if (checkLastStanding(room)) { cb && cb({ ok: true }); return; }
-      const alive = room.players.filter(pl => !pl.eliminated);
-      if (alive.length === 0) {
-        io.to(room.code).emit('game-over', { solution: room.solution });
-      } else {
-        game.nextTurn(room);
-        io.to(room.code).emit('turn-changed', game.publicState(room));
-        scheduleBot(room);
-        notifyRoomStart(room);
-      }
+      if (checkLastStanding(room)) { cb && cb({ ok: true }); return; } // com 1 vivo a partida acaba
+      game.nextTurn(room);
+      io.to(room.code).emit('turn-changed', game.publicState(room));
+      scheduleBot(room);
+      notifyRoomStart(room);
     }
     cb && cb({ ok: true });
   });
