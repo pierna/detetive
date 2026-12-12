@@ -11,6 +11,14 @@ if (!playerId) {
     : 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   localStorage.setItem('playerId', playerId);
 }
+// segredo que prova que esta vaga e minha (o playerId e publico)
+let playerToken = localStorage.getItem('playerToken');
+if (!playerToken) {
+  playerToken = window.crypto && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 't-' + Date.now() + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  localStorage.setItem('playerToken', playerToken);
+}
 const myName = localStorage.getItem('playerName') || 'Jogador';
 
 let state = null;
@@ -22,7 +30,7 @@ let currentRoom = null;
 
 // ---------- setup ----------
 function doJoin(sock) {
-  sock.emit('join-room', { code, name: myName, playerId }, (res) => {
+  sock.emit('join-room', { code, name: myName, playerId, token: playerToken }, (res) => {
     if (res && res.error) {
       showResult('Nao foi possivel entrar', res.error + '. Use o menu para tentar de novo ou saia da sala.');
       document.getElementById('modal-result').classList.remove('hidden');
@@ -39,8 +47,7 @@ function wireSocket(sock) {
     SECRETS = data.secrets;
     myCards = data.yourCards || [];
     state = data.state;
-    const me = state.players.find(p => p.playerId === playerId || p.name === myName);
-    if (me) playerId = me.playerId;
+    const me = state.players.find(p => p.playerId === playerId);
     myChar = me ? me.character : null;
     buildBoard();
     buildNotebook();
@@ -61,7 +68,7 @@ function wireSocket(sock) {
   });
 
   sock.on('game-started', () => {
-    sock.emit('join-room', { code, name: myName, playerId }, () => {});
+    sock.emit('join-room', { code, name: myName, playerId, token: playerToken }, () => {});
   });
 
   sock.io.on('reconnect', () => {

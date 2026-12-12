@@ -253,9 +253,9 @@ function askRefute(room, hit, suggestion) {
   const pid = hit.player.playerId;
   if (room.refuteTimer) clearTimeout(room.refuteTimer);
   room.refuteTimer = setTimeout(() => {
-    // ninguem respondeu: resolve como "nao tem a carta" para o jogo nao travar
+    // ninguem respondeu: mostra a carta por ele (dizer "nao tem" enganaria quem palpitou)
     if (room.phase !== 'refute' || !room.refuteQueue.includes(pid)) return;
-    finishRefute(room, hit.player, null);
+    finishRefute(room, hit.player, hit.card);
   }, hit.player.isBot ? 1300 : 45000);
 
   if (hit.player.isBot) {
@@ -324,16 +324,30 @@ function scheduleBot(room) {
   room.botTimer = setTimeout(() => runBotTurn(room), 1400);
 }
 
+// TEST_MODE=1 libera debug-room e deixa os scripts de test/ agirem em nome de outros jogadores
+const TEST_MODE = process.env.TEST_MODE === '1';
+
+// nome vira texto puro: sem HTML, tamanho limitado
+const cleanName = (n) => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 20);
+
 io.on('connection', (socket) => {
+  // toda acao vale para o jogador deste socket, nunca para o playerId que o cliente mandar
+  // (os playerIds sao publicos no room-state)
+  socket.use(([ev, data], next) => {
+    if (!TEST_MODE && ev !== 'join-room' && data && typeof data === 'object') data.playerId = socket.data.playerId;
+    next();
+  });
+
   socket.on('create-room', (cb) => {
     const room = game.createRoom();
     cb({ code: room.code });
   });
 
   // remove um jogador da sala (usado pelo painel de teste e por futuros controles de host)
-  socket.on('kick-player', ({ code, targetId }, cb) => {
+  socket.on('kick-player', ({ code, playerId, targetId }, cb) => {
     const room = game.getRoom(code);
     if (!room) return cb && cb({ error: 'Sala nao encontrada' });
+    if (!TEST_MODE && room.host !== playerId) return cb && cb({ error: 'Somente o host pode remover jogadores' });
     const idx = room.players.findIndex(p => p.playerId === targetId);
     if (idx === -1) return cb && cb({ error: 'Jogador nao encontrado' });
     room.players.splice(idx, 1);
@@ -347,6 +361,7 @@ io.on('connection', (socket) => {
 
   // diagnostico: estado cru da sala (so para testes)
   socket.on('debug-room', ({ code }, cb) => {
+    if (!TEST_MODE) return cb && cb({ error: 'Indisponivel' });
     const room = game.getRoom(code);
     if (!room) return cb && cb({ error: 'Sala nao encontrada' });
     cb && cb({
@@ -357,13 +372,19 @@ io.on('connection', (socket) => {
     });
   });
 
-  socket.on('join-room', ({ code, name, playerId }, cb) => {
-    const room = game.getRoom((code || '').toUpperCase().trim());
+  socket.on('join-room', ({ code, name, playerId, token }, cb) => {
+    cb = typeof cb === 'function' ? cb : () => {};
+    const room = game.getRoom(String(code || '').toUpperCase().trim());
     if (!room) return cb({ error: 'Sala nao encontrada' });
+    name = cleanName(name);
+    const existing = room.players.find(pl => pl.playerId === playerId);
+    // playerId e publico: so o dono do token secreto retoma a vaga
+    if (existing && existing.token && existing.token !== token && !TEST_MODE) {
+      return cb({ error: 'Essa vaga pertence a outro jogador' });
+    }
+    if (existing && !existing.token && token) existing.token = token;
     if (room.started) {
-      // reconexao: por playerId ou, se nao achar, por nome (mesma pessoa que reabriu a aba)
-      const p = room.players.find(pl => pl.playerId === playerId)
-        || room.players.find(pl => pl.name === name);
+      const p = existing;
       if (p) {
         p.socket = socket;
         socket.data.playerId = p.playerId;
@@ -375,10 +396,11 @@ io.on('connection', (socket) => {
       return cb({ error: 'O jogo ja comecou' });
     }
     if (room.players.length >= 6) return cb({ error: 'Sala cheia (max 6)' });
-    let p = room.players.find(pl => pl.playerId === playerId);
+    let p = existing;
     if (!p) {
       p = {
         playerId: playerId || crypto.randomUUID(),
+        token,
         name: name || 'Jogador',
         character: null,
         cards: [],
@@ -508,6 +530,11 @@ io.on('connection', (socket) => {
     const idx = gameRoom.turnIndex;
     const p = gameRoom.players[idx];
     if (p.playerId !== playerId || p.eliminated) return;
+    // so palpita na sala em que esta, com suspeito e arma que existem
+    if (!p.position || p.position.room !== roomId) return cb && cb({ error: 'Voce precisa estar na sala do palpite' });
+    if (!game.CHARACTERS.some(c => c.id === suspect) || !game.WEAPONS.some(w => w.id === weapon)) {
+      return cb && cb({ error: 'Palpite invalido' });
+    }
     gameRoom.pendingSuggestion = {
       suggesterId: playerId,
       suggesterName: p.name,
@@ -537,7 +564,9 @@ io.on('connection', (socket) => {
     const s = room.pendingSuggestion;
     if (!s || !room.refuteQueue.includes(playerId)) return;
     const refuter = room.players.find(p => p.playerId === playerId);
-    const card = refuter.cards.find(c => c.id === cardId) || null;
+    // a carta tem que estar na mao e no palpite; quem e perguntado sempre tem uma (findRefuter)
+    const card = refuter.cards.find(c => c.id === cardId && [s.suspect, s.weapon, s.room].includes(c.id));
+    if (!card) return cb && cb({ error: 'Mostre uma das cartas do palpite' });
     finishRefute(room, refuter, card);
     cb && cb({ ok: true });
   });
@@ -589,7 +618,8 @@ io.on('connection', (socket) => {
 
   socket.on('end-turn', ({ code, playerId }, cb) => {
     const room = game.getRoom(code);
-    if (!room) return;
+    // nao encerra no meio de uma refutacao nem fora de partida
+    if (!room || !room.started || (room.phase !== 'turn' && room.phase !== 'move')) return;
     const p = room.players[room.turnIndex];
     if (p.playerId !== playerId) return;
     game.nextTurn(room);

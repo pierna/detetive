@@ -12,6 +12,14 @@ if (!playerId) {
     : 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   localStorage.setItem('playerId', playerId);
 }
+// segredo que prova que esta vaga e minha (o playerId e publico)
+let playerToken = localStorage.getItem('playerToken');
+if (!playerToken) {
+  playerToken = window.crypto && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 't-' + Date.now() + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  localStorage.setItem('playerToken', playerToken);
+}
 const playerName = localStorage.getItem('playerName') || 'Jogador';
 
 const CHARACTERS = [
@@ -36,7 +44,7 @@ document.getElementById('btn-copy').addEventListener('click', () => {
 });
 
 // entrar na sala
-socket.emit('join-room', { code, name: playerName, playerId }, (res) => {
+socket.emit('join-room', { code, name: playerName, playerId, token: playerToken }, (res) => {
   if (res && res.error) {
     document.getElementById('lobby-error').textContent = res.error;
     document.getElementById('lobby-error').classList.remove('hidden');
