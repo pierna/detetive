@@ -12,7 +12,7 @@ const ROOMS = {
   escritorio: { name: 'Escritorio',      rect: { x: 7,  y: 19, w: 5, h: 5 }, color: '#c9a35e' },
   hall:       { name: 'Hall',            rect: { x: 15, y: 19, w: 5, h: 5 }, color: '#6fb3c9' },
   lounge:     { name: 'Hall de Entrada', rect: { x: 19, y: 12, w: 6, h: 5 }, color: '#c96f9a' },
-  adega:      { name: 'Adega',           rect: { x: 19, y: 19, w: 6, h: 5 }, color: '#8a6f5c' }
+  adega:      { name: 'Adega',           rect: { x: 20, y: 19, w: 5, h: 5 }, color: '#8a6f5c' }
 };
 
 // Portas: casa de corredor adjacente a uma célula da sala.

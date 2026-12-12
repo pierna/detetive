@@ -91,6 +91,7 @@ function wireSocket(sock) {
       const p = state.players.find(p => p.playerId === d.playerId);
       if (p) p.position = d.position;
       state.phase = 'turn';
+      state.movableCells = null; // o servidor ja zerou; sem isso as casas ficam acesas ao entrar numa sala
     }
     renderPieces();
     renderState();
@@ -395,7 +396,7 @@ function renderState() {
   const turnEl = document.getElementById('current-turn');
   turnEl.textContent = tp ? tp.name : '--';
   const isMyTurn = tp && tp.playerId === playerId;
-  const me = state.players.find(p => p.playerId === playerId || p.name === myName);
+  const me = state.players.find(p => p.playerId === playerId);
 
   document.querySelector('.turn-info').classList.toggle('my-turn', !!isMyTurn);
 
